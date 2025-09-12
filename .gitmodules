@@ -1,0 +1,6 @@
+[submodule "src/common"]
+	path = src/common
+	url = https://github.com/brian-ruf/common-python.git
+[submodule "src/oscal"]
+	path = src/oscal
+	url = https://github.com/brian-ruf/oscal-class.git

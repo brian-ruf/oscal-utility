@@ -1,7 +1,7 @@
 #!/bin/bash
 clear
 
-export DEBUG=False
+# export DEBUG=False
 
 if [ -d "venv" ]; then
     echo "Virtual environment found."
@@ -12,4 +12,4 @@ fi
 
 echo "Running application"
 source venv/bin/activate
-python word-to-OSCAL.py
+python cccli.py

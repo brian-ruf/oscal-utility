@@ -1,0 +1,36 @@
+# .github/workflows/build.yml
+name: Build Executables
+on: [push, pull_request]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        submodules: recursive
+    
+    - uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        cd src
+        pip install -r requirements.txt
+        pip install nuitka
+    
+    - name: Build with Nuitka
+      run: |
+        cd src
+        python -m nuitka --onefile --remove-output cccli.py
+    
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: cccli-${{ matrix.os }}
+        path: src/cccli*

@@ -1,8 +1,8 @@
 # Versions last updated Nov 30, 2024
-Jinja2
-aiohttp
-pytz
-tzlocal
+Jinja2 >= 3.1.6
+aiohttp >= 3.12.15
+pytz >=2025.2
+tzlocal >= 5.3.1
 
 saxonche == 12.5.0
 elementpath == 4.7.0
@@ -17,4 +17,10 @@ loguru == 0.7.3
 # python-dotenv == 1.0.1
 requests == 2.32.3
 
+# For proper builds enable the next two lines by removing the comment hashtag
+# git+https://github.com/brian-ruf/oscal-class.git@develop#egg=oscal-class
+# git+https://github.com/brian-ruf/common-python.git@develop#egg=common-python
+
+# For proper builds comment out or remove the next line
+-e ../../oscal-class
 

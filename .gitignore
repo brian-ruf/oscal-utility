@@ -6,6 +6,7 @@ appdata/
 src/support
 src/support/*.oscal
 src/support_files/
+src/testdata/
 dist/
 appdata/
 build/

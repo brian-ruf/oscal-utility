@@ -15,7 +15,8 @@ from common import lfs
 from common import helper
 from common import network
 
-from oscal import oscal_support
+from oscal import oscal_support_class as oscal_support
+from oscal import oscal_content_class as oscal_content
 # from oscal_support import OSCAL_support
 
 # Add function tracing for this script only
@@ -99,6 +100,8 @@ class app_control:
         self.approotname = APP_FILE_ROOT # for files and folders
         self.args = None
         self.internet_available = network.check_internet_connection()
+        self.support = None
+        self.content = None
 
         self.os = platform.system() # what OS are we running on? Expect ["Windows", "Linux", "Darwin" (Mac)]
         debug(f"Operating System: {self.os}")
@@ -115,7 +118,6 @@ class app_control:
         self.config["location"]["supportfile"] = {"data" : os.path.join(self.config["location"]["support"]["data"], OSCAL_SUPPORT_FILE), "label" : "OSCAL Support Module"}
 
         self.__backup_config_before_saving = False
-        self.support = None
         
     # -------------------------------------------------------------------------
     @classmethod
@@ -153,15 +155,15 @@ class app_control:
         Validate the OSCAL file identified in self.source_file_name
         """
         status = False
-        if self.support is not None:
-            if self.support.validate(self.source_file_name):
+        if self.content is not None:
+            if self.content.validate():
                 info(f"{self.source_file_name} is a valid OSCAL file.")
                 status = True
             else:
                 error(f"{self.source_file_name} is NOT a valid OSCAL file.")
                 status = False
         else:
-            error("Support module not initialized. Cannot validate OSCAL files.")
+            error("Cannot validate OSCAL files.")
             status = False
 
         return status
@@ -265,7 +267,7 @@ class app_control:
         # Check for command line arguments and handle generic operations (version, help, info, debug, logging)
         status = self.__startup_arguments() # Handle any passed command line arguments
 
-        if status:
+        if status and (self.args.update or self.args.reinitialize or self.args.export_to):
 
             if self.support is None:
                 self.support = await oscal_support.OSCAL_support.create(self.config["location"]["supportfile"]["data"])
@@ -288,16 +290,29 @@ class app_control:
                 info(f"Exporting support files from the OSCAL support module to {self.args.export_to}")
                 status = await self.export_support_files()
 
+        if status and (self.args.validate or self.args.convert_to):
+            if self.args.filename:
+                lfs.chkfile(self.args.filename)
+                file_content = lfs.getfile(self.args.filename)
+                if file_content != "":
+                    self.source_file_name = self.args.filename
+                    debug(f"Source file name set to: {self.source_file_name}")
+                    
+                self.content = await OSCAL_Content(self.source_file_name, file_content)
+                if self.content is not None:
 
-            elif  self.args.validate:
-                info(f"Validating {self.source_file_name}")
-                warning("Validation is a future feature.")
-                # self.validate()
+                    if  self.args.validate:
+                        info(f"Validating {self.source_file_name}")
+                        warning("Validation is a future feature.")
+                        self.validate()
 
-            elif  self.args.convert_to:
-                info(f"Converting {self.source_file_name} to {self.args.convert_to}")
-                warning("Conversion is a future feature.")
-                # self.convert_to()
+                    elif  self.args.convert_to:
+                        info(f"Converting {self.source_file_name} to {self.args.convert_to}")
+                        warning("Conversion is a future feature.")
+                        # self.convert_to()
+                else:
+                    error(f"Unable to initialize {self.source_file_name}.")
+                    status = False
 
         return status
     
@@ -365,13 +380,13 @@ class app_control:
                 elif self.args.filename:
                     # check if the file exists
                     if not lfs.chkfile(self.args.filename):
-                        error(f"Unable to find {self.rgs.filename}. Please check location and access rights.")
+                        error(f"Unable to find {self.args.filename}. Please check location and access rights.")
                         sys.exit(1)
                     else:
                         if self.args.filename.split('.')[-1].lower() not in VALID_INPUT_FORMATS:
                             error(f"Unsupported input file format: {self.args.filename}. Supported formats are: {', '.join(VALID_INPUT_FORMATS)}")
                             sys.exit(1)
-                        debug(f"Source file name set to: {self.rgs.filename}")
+                        debug(f"Source file name set to: {self.args.filename}")
 
                 # *** Ensure parameter combinations make sense.***
                 # update, reinitialize, and export_to must not have a filename

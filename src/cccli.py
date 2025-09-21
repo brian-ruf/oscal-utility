@@ -136,13 +136,13 @@ class app_control:
         str_out += "-------------------------------------------------------------------------------\n"
         str_out += f"-- {self.appname} (Version {self.appversion}) Running on {self.os}]\n"
         str_out += "-------------------------------------------------------------------------------\n"
-        str_out += "-- SUPPORTED OSCAL VERSIONS\n\n"
+        str_out += "| SUPPORTED OSCAL VERSIONS\n|\n"
         if len(self.support.versions) > 0: 
-            str_out += f"--    VERSION     RELEASED\n"
+            # str_out += f"--    VERSION     RELEASED\n"
             for version in self.support.versions:
-                released = self.support.versions[version]["released"]
+                released = helper.convert_datetime_format(self.support.versions[version]["released"], include_time=False)
                 # released = version["released"]
-                str_out += f"-- {version[:15:]}      {released}\n"
+                str_out += f"| {version}  RELEASED {released}\n"
             str_out += "-------------------------------------------------------------------------------\n"
             str_out += f"To check for and import for newer versions of OSCAL, run:\n"
             str_out += f"{self.appname} --update\n"

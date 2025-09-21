@@ -136,6 +136,20 @@ class app_control:
         str_out += "-------------------------------------------------------------------------------\n"
         str_out += f"-- {self.appname} (Version {self.appversion}) Running on {self.os}]\n"
         str_out += "-------------------------------------------------------------------------------\n"
+        str_out += "-- SUPPORTED OSCAL VERSIONS\n\n"
+        if len(self.support.versions) > 0: 
+            str_out += f"--    VERSION     RELEASED\n"
+            for version in self.support.versions:
+                released = self.support.versions[version]["released"]
+                # released = version["released"]
+                str_out += f"-- {version[:15:]}      {released}\n"
+            str_out += "-------------------------------------------------------------------------------\n"
+            str_out += f"To check for and import for newer versions of OSCAL, run:\n"
+            str_out += f"{self.appname} --update\n"
+        else:
+            str_out += "NONE!\nOn an Iternet-connected workstations, initialize with:\n"
+            str_out += f"{self.appname} --update\n"
+        str_out += "-------------------------------------------------------------------------------\n"
         str_out += f"{'LOCATION DETAILS':^{label_width}} | \n"
         for location in self.config["location"]:
             locaction_label = self.config["location"][location].get("label", "")
@@ -267,7 +281,7 @@ class app_control:
         # Check for command line arguments and handle generic operations (version, help, info, debug, logging)
         status = self.__startup_arguments() # Handle any passed command line arguments
 
-        if status and (self.args.update or self.args.reinitialize or self.args.export_to):
+        if status and (self.args.update or self.args.reinitialize or self.args.export_to or self.args.info):
 
             if self.support is None:
                 self.support = await oscal_support.OSCAL_support.create(self.config["location"]["supportfile"]["data"])
@@ -289,6 +303,11 @@ class app_control:
             elif self.args.export_to:
                 info(f"Exporting support files from the OSCAL support module to {self.args.export_to}")
                 status = await self.export_support_files()
+
+            elif self.args.info:
+                debug("Handling '--info' parameter.")
+                console(self.__str__())
+                # sys.exit(0)
 
         if status and (self.args.validate or self.args.convert_to):
             if self.args.filename:
@@ -352,7 +371,7 @@ class app_control:
         debug(f"Command line arguments: {sys.argv} (Length: {len(sys.argv)})")
         if len(sys.argv) == 1:
             parser.print_help()
-            status = False
+            continue_processing = False
         else:
 
             try:
@@ -372,10 +391,10 @@ class app_control:
                         info(f"   with parameters: {sys.argv}")
 
                 # If the info argument (-i or --info) is passed, display the application information and exit
-                if self.args.info:
-                    # console("Application Configuration and Locations")
-                    console(self.__str__())
-                    sys.exit(0)
+                # if self.args.info:
+                #     # console("Application Configuration and Locations")
+                #     console(self.__str__())
+                #     sys.exit(0)
 
                 elif self.args.filename:
                     # check if the file exists
@@ -393,7 +412,7 @@ class app_control:
                 # update or reinitialize cannot be used with convert_to or validate
                 # validate requires a filename to validate
                 # convert_to requires a filename to convert
-                if self.args.update or self.args.reinitialize or self.args.export_to:
+                if self.args.update or self.args.reinitialize or self.args.export_to or self.args.info:
                     if self.args.filename:
                         error("When updating OSCAL support files, do not provide a filename.")
                         continue_processing = False

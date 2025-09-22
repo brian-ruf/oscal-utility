@@ -12,4 +12,4 @@ fi
 
 echo "Running application"
 source venv/bin/activate
-python cccli.py
+python cccli.py "$@"

@@ -317,7 +317,7 @@ class app_control:
                     self.source_file_name = self.args.filename
                     debug(f"Source file name set to: {self.source_file_name}")
                     
-                self.content = await OSCAL_Content(self.source_file_name, file_content)
+                self.content = await oscal_content.OSCAL_Content(self.source_file_name, file_content)
                 if self.content is not None:
 
                     if  self.args.validate:

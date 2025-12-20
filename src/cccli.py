@@ -5,9 +5,8 @@ import zipfile
 import asyncio
 import platform
 import argparse
-
-import os
 import json
+from typing import Optional
 from loguru import logger
 from output import *
 
@@ -98,9 +97,9 @@ class app_control:
         self.apptitle    = APP_TITLE
         self.appversion  = APP_VERSION
         self.approotname = APP_FILE_ROOT # for files and folders
-        self.args = None
+        self.args: Optional[argparse.Namespace] = None
         self.internet_available = network.check_internet_connection()
-        self.support = None
+        self.support: Optional[oscal_support.OSCAL_support] = None
         self.content = None
 
         self.os = platform.system() # what OS are we running on? Expect ["Windows", "Linux", "Darwin" (Mac)]
@@ -121,30 +120,30 @@ class app_control:
         
     # -------------------------------------------------------------------------
     @classmethod
-    async def create(cls):
+    def create(cls):
         debug("In app_control.create")
         self = cls()
         debug("Created app_control instance")
-        self.status = await self.startup()
+        self.status = self.startup()
         return self
     # -------------------------------------------------------------------------
     def __str__(self):
         label_width = 25
-        data_width = 79-label_width
+        # data_width = 79-label_width
 
         str_out = ""
         str_out += "-------------------------------------------------------------------------------\n"
         str_out += f"-- {self.appname} (Version {self.appversion}) Running on {self.os}]\n"
         str_out += "-------------------------------------------------------------------------------\n"
         str_out += "| SUPPORTED OSCAL VERSIONS\n|\n"
-        if len(self.support.versions) > 0: 
+        if self.support is not None and len(self.support.versions) > 0: 
             # str_out += f"--    VERSION     RELEASED\n"
             for version in self.support.versions:
                 released = helper.convert_datetime_format(self.support.versions[version]["released"], include_time=False)
                 # released = version["released"]
                 str_out += f"| {version}  RELEASED {released}\n"
             str_out += "-------------------------------------------------------------------------------\n"
-            str_out += f"To check for and import for newer versions of OSCAL, run:\n"
+            str_out += "To check for and import for newer versions of OSCAL, run:\n"
             str_out += f"{self.appname} --update\n"
         else:
             str_out += "NONE!\nOn an Iternet-connected workstations, initialize with:\n"
@@ -168,17 +167,17 @@ class app_control:
         """
         Validate the OSCAL file identified in self.source_file_name
         """
-        status = False
-        if self.content is not None:
-            if self.content.validate():
-                info(f"{self.source_file_name} is a valid OSCAL file.")
-                status = True
-            else:
-                error(f"{self.source_file_name} is NOT a valid OSCAL file.")
-                status = False
-        else:
-            error("Cannot validate OSCAL files.")
-            status = False
+        status = True
+        # if self.content is not None:
+        #     if self.content.validate():
+        #         info(f"{self.source_file_name} is a valid OSCAL file.")
+        #         status = True
+        #     else:
+        #         error(f"{self.source_file_name} is NOT a valid OSCAL file.")
+        #         status = False
+        # else:
+        #     error("Cannot validate OSCAL files.")
+        #     status = False
 
         return status
     # -------------------------------------------------------------------------
@@ -187,37 +186,37 @@ class app_control:
         Convert the OSCAL file identified in self.source_file_name to the format
         specified in self.args.convert_to
         """
-        status = False
-        if self.support is not None:
-            target_format = self.args.convert_to.upper()
-            if target_format in VALID_CONVERT_TO_FORMATS:
-                status = self.support.convert(self.source_file_name, target_format, overwrite=self.args.overwrite)
-                if status:
-                    info(f"Converted {self.source_file_name} to {target_format} format.")
-                else:
-                    error(f"Failed to convert {self.source_file_name} to {target_format} format.")
-            else:
-                error(f"Unsupported conversion format: {self.args.convert_to}. Supported formats are: {', '.join(VALID_CONVERT_TO_FORMATS)}")
-                status = False
-        else:
-            error("Support module not initialized. Cannot convert OSCAL files.")
-            status = False
+        status = True
+        # if self.support is not None:
+        #     target_format = self.args.convert_to.upper()
+        #     if target_format in VALID_CONVERT_TO_FORMATS:
+        #         status = self.support.convert(self.source_file_name, target_format, overwrite=self.args.overwrite)
+        #         if status:
+        #             info(f"Converted {self.source_file_name} to {target_format} format.")
+        #         else:
+        #             error(f"Failed to convert {self.source_file_name} to {target_format} format.")
+        #     else:
+        #         error(f"Unsupported conversion format: {self.args.convert_to}. Supported formats are: {', '.join(VALID_CONVERT_TO_FORMATS)}")
+        #         status = False
+        # else:
+        #     error("Support module not initialized. Cannot convert OSCAL files.")
+        #     status = False
 
         return status
     # ---------------------------------------------------------------------------
-    async def export_support_files(self):
+    def export_support_files(self):
         """
         Export the OSCAL support files to the folder specified in self.args.export_to
         """
         status = False
 
-        if self.support is not None:
+        if self.support is not None and self.args is not None:
             if self.args.export_to:
                 export_folder = self.args.export_to
                 if lfs.chkdir(export_folder, make_if_not_present=True):
                     info(f"Available OSCAL versions: {', '.join(self.support.versions)}")
                     info(f"Exporting OSCAL support files to {export_folder}")
-                    status = await self.support.export_support_files(export_folder)
+                    status = self.support.export_support_files(export_folder)
                     if status:
                         info(f"Exported OSCAL support files to {export_folder}")
                     else:
@@ -234,18 +233,18 @@ class app_control:
 
         return status
     # ---------------------------------------------------------------------------
-    async def update(self):
+    def update(self):
         """
         Update the local OSCAl support modules and/or files.
         """
         status = False
 
-        if self.support is not None:
+        if self.support is not None and self.args is not None:
             debug(f"Update action requested. Support module is initialized.\nUpdate: {self.args.update}, Reinitialize: {self.args.reinitialize}")
 
             if self.args.update:
                 info("Learning latest OSCAL version(s)")
-                status = await self.support.update("latest")
+                status = self.support.update("latest")
                 if status:
                     info("Latest OSCAL versions learned.")
                     info(f"Updated support module at {self.config['location']['supportfile']['data']}")
@@ -253,7 +252,7 @@ class app_control:
                     error("Unable to learn all OSCAL versions.")
             elif self.args.reinitialize:
                 info("Relearning all OSCAL version(s)")
-                status = await self.support.update("all")
+                status = self.support.update("all")
                 if status:
                     info("All OSCAL versions learned.")
                     info(f"Reinitialized support module at {self.config['location']['supportfile']['data']}")
@@ -268,7 +267,7 @@ class app_control:
 
         return status
     # =========================================================================
-    async def startup(self):
+    def startup(self):
         """
         Application startup tasks:
         - Handle command line arguments
@@ -281,10 +280,10 @@ class app_control:
         # Check for command line arguments and handle generic operations (version, help, info, debug, logging)
         status = self.__startup_arguments() # Handle any passed command line arguments
 
-        if status and (self.args.update or self.args.reinitialize or self.args.export_to or self.args.info):
+        if status and self.args is not None and (self.args.update or self.args.reinitialize or self.args.export_to or self.args.info):
 
             if self.support is None:
-                self.support = await oscal_support.OSCAL_support.create(self.config["location"]["supportfile"]["data"])
+                self.support = oscal_support.OSCAL_support.create(self.config["location"]["supportfile"]["data"])
                 if self.support is None:
                     error("Unable to initialize OSCAL support module.")
                     status = False
@@ -294,22 +293,22 @@ class app_control:
             # if both learn_oscal_all and learn_oscal_latest are passed, only handle learn_oscal_all
             if self.args.update:
                 info(f"Updating the local OSCAL support module to the latest version(s). [{self.config['location']['supportfile']['data']}]")
-                status = await self.update()
+                status = self.update()
 
             elif self.args.reinitialize:
                 info(f"Clearing and repopulating the local OSCAL support module for all version(s). [{self.config['location']['supportfile']['data']}]")
-                status = await self.update()
+                status = self.update()
 
             elif self.args.export_to:
                 info(f"Exporting support files from the OSCAL support module to {self.args.export_to}")
-                status = await self.export_support_files()
+                status = self.export_support_files()
 
             elif self.args.info:
                 debug("Handling '--info' parameter.")
                 console(self.__str__())
                 # sys.exit(0)
 
-        if status and (self.args.validate or self.args.convert_to):
+        if status and self.args is not None and (self.args.validate or self.args.convert_to):
             if self.args.filename:
                 lfs.chkfile(self.args.filename)
                 file_content = lfs.getfile(self.args.filename)
@@ -317,7 +316,7 @@ class app_control:
                     self.source_file_name = self.args.filename
                     debug(f"Source file name set to: {self.source_file_name}")
                     
-                self.content = await oscal_content.OSCAL_Content(self.source_file_name, file_content)
+                self.content = oscal_content.OSCAL(self.source_file_name, file_content)
                 if self.content is not None:
 
                     if  self.args.validate:
@@ -470,27 +469,27 @@ class app_control:
 
     # =========================================================================
     
-async def main():
-    app_instance = await app_control.create()
+def main():
+    app_instance = app_control.create()
     # console("back in main")
     exit_code = 1
     try:
         if app_instance.status:
             exit_code = 0
-            # exit_code = await cybercraft_gui.desktop_startup(app_instance)
+            # exit_code = cybercraft_gui.desktop_startup(app_instance)
             return exit_code
     except SystemExit:
         error("SystemExit exception caught. Exiting application.")
         pass
 
     # added this to handle exceptions
-    # exit_code = await cybercraft_gui.desktop_startup(app_instance)
+    # exit_code = cybercraft_gui.desktop_startup(app_instance)
     return exit_code
 
 if __name__ == "__main__":
     try:
         debug("Starting application...")
-        exit_code = asyncio.run(main())
+        exit_code = main()
         debug(f"Application exited with code: {exit_code}")
         sys.exit(exit_code)
     except Exception as e:

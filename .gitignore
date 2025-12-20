@@ -15,6 +15,7 @@ exclude/
 *.xml
 *.json
 *.log
+*.code-workspace
 
 # Distribution / packaging
 __pycache__/

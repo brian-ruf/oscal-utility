@@ -1,3 +1,7 @@
+"""
+CyberCraft CLI (cccli)
+A command line interface for converting and validating content expressed using the Open Security Controls Assessment Language (OSCAL)
+"""
 import sys
 import io
 import os
@@ -163,7 +167,7 @@ class app_control:
         """
 
     # -------------------------------------------------------------------------
-    def validate(self):
+    def schema_validate(self):
         """
         Validate the OSCAL file identified in self.source_file_name
         """
@@ -308,7 +312,7 @@ class app_control:
                 console(self.__str__())
                 # sys.exit(0)
 
-        if status and self.args is not None and (self.args.validate or self.args.convert_to):
+        if status and self.args is not None and (self.args.schema or self.args.convert_to):
             if self.args.filename:
                 lfs.chkfile(self.args.filename)
                 file_content = lfs.getfile(self.args.filename)
@@ -319,10 +323,10 @@ class app_control:
                 self.content = oscal_content.OSCAL(self.source_file_name, file_content)
                 if self.content is not None:
 
-                    if  self.args.validate:
+                    if  self.args.schema:
                         info(f"Validating {self.source_file_name}")
                         warning("Validation is a future feature.")
-                        self.validate()
+                        self.schema_validate()
 
                     elif  self.args.convert_to:
                         info(f"Converting {self.source_file_name} to {self.args.convert_to}")
@@ -355,12 +359,12 @@ class app_control:
         parser.add_argument("-l",  '--logging',         dest="logging",            help='Create a log file in the application startup location.',  action="store_true")
         parser.add_argument("-d",  '--debug',           dest="debug",              help='Run the application with debugging turned on.',           action="store_true")
 
-        parser.add_argument("-f",  '--export-to',        dest="export_to",           help='Fetch OSCAL support files to local file system.',         metavar='FOLDER')
+        parser.add_argument("-f",  '--export-to',       dest="export_to",          help='Fetch OSCAL support files to local file system.',         metavar='FOLDER')
         parser.add_argument("-r",  '--reinitialize',    dest="reinitialize",       help='Clear and repopulate the OSCAL support module.',                        action="store_true")
         parser.add_argument("-u",  '--update',          dest="update",             help='Add any new OSCAL versions to the support module.',                        action="store_true")
 
-        parser.add_argument("-va", '--validate',        dest="validate",           help='Validate the OSCAL file.',                                action="store_true")
-        parser.add_argument("-c",  '--convert-to',      dest="convert_to",         help='Convert OSCAL file to specified format (XML, JSON, YAML)',
+        parser.add_argument("-s", '--schema',           dest="schema",             help='Validate the OSCAL file using the OSCAL schema.',                                action="store_true")
+        parser.add_argument("-c", '--convert-to',       dest="convert_to",         help='Convert OSCAL file to specified format (XML, JSON, YAML)',
                         choices=VALID_CONVERT_TO_FORMATS, metavar='FORMAT')
         parser.add_argument("-o",  '--overwrite',       dest="overwrite",          help='When converting, overwrite the target if it exists.',     action="store_true")
 
@@ -372,7 +376,6 @@ class app_control:
             parser.print_help()
             continue_processing = False
         else:
-
             try:
                 self.args = parser.parse_args()
 
@@ -415,7 +418,7 @@ class app_control:
                     if self.args.filename:
                         error("When updating OSCAL support files, do not provide a filename.")
                         continue_processing = False
-                    elif self.args.convert_to or self.args.validate:
+                    elif self.args.convert_to or self.args.schema:
                         error("When updating OSCAL support files, do not provide conversion or validation arguments.")
                         continue_processing = False
                     else:
@@ -428,7 +431,7 @@ class app_control:
                                 continue_processing = True
                         continue_processing = True
                         
-                elif self.args.validate:
+                elif self.args.schema:
                     if not self.args.filename:
                         error("When validating, must provide an OSCAL file to validate.")
                         continue_processing = False

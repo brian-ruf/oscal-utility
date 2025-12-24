@@ -1,12 +1,8 @@
 """
 =============================================================================
  --- output Functions ---
-This modules is used in several of my projects, but the exact functionality 
-of debug, info, warning, error and console is modified from one project to
-the next. 
-
-The intention is to use the same source libraries in multiple projects while
-having full control over the behavior of each output type.
+This modules is used to universally modify the exact functionality 
+of debug, info, warning, error and console.
 
 =============================================================================
 """

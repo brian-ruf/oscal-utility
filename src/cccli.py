@@ -185,28 +185,7 @@ class app_control:
 
         return status
     # -------------------------------------------------------------------------
-    def convert_to(self):
-        """
-        Convert the OSCAL file identified in self.source_file_name to the format
-        specified in self.args.convert_to
-        """
-        status = True
-        # if self.support is not None:
-        #     target_format = self.args.convert_to.upper()
-        #     if target_format in SUPPORTED_CONVERT_TO_FORMATS:
-        #         status = self.support.convert(self.source_file_name, target_format, overwrite=self.args.overwrite)
-        #         if status:
-        #             info(f"Converted {self.source_file_name} to {target_format} format.")
-        #         else:
-        #             error(f"Failed to convert {self.source_file_name} to {target_format} format.")
-        #     else:
-        #         error(f"Unsupported conversion format: {self.args.convert_to}. Supported formats are: {', '.join(SUPPORTED_CONVERT_TO_FORMATS)}")
-        #         status = False
-        # else:
-        #     error("Support module not initialized. Cannot convert OSCAL files.")
-        #     status = False
 
-        return status
     # ---------------------------------------------------------------------------
     def export_support_files(self):
         """
@@ -429,7 +408,21 @@ class app_control:
                     error(f"Source file and destination file are the same: {src}. Skipping conversion to avoid overwriting source.")
                     continue
 
+                # 
                 logger.debug(f"OSCAL Object {temp_obj}")
+
+                if not self.args.overwrite and lfs.chkfile(destination_file):
+                    error(f"Destination file {destination_file} already exists. Use --overwrite to replace. Skipping.")
+                    continue
+                if temp_obj.save(destination_file, target_format):
+                    info(f"Converted {src} to {destination_file} in {target_format} format.")
+                    status = True
+                else:
+                    error(f"Failed to convert {src} to {target_format} format.")
+                    status = False
+                    continue
+
+
 
                 # temp_obj.convert(target_format, pretty_print=True)
                 # temp_output = temp_obj.get_serialized_content()
@@ -442,7 +435,7 @@ class app_control:
                 #     error(f"Failed to write converted file to {destination_file}.")
                 #     continue
             
-            self.args.source_files = source_files
+            # self.args.source_files = source_files
 
 
 
@@ -502,7 +495,7 @@ class app_control:
         debug("In app_control._handle_support")
         status = True
         if self.support is None:
-            self.support = oscal_support.OSCAL_support.create(self.config["location"]["supportfile"]["data"])
+            self.support = OSCAL_support.create(self.config["location"]["supportfile"]["data"])
             if self.support is None:
                 error("Unable to initialize OSCAL support module.")
                 status = False
